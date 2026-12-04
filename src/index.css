@@ -1,0 +1,576 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="ember"] {
+  --bg-page: #07090c;
+  --bg-window: #0d1015;
+  --bg-surface: #131820;
+  --bg-elevated: #1a212c;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.26);
+
+  --text-primary: #e6edf3;
+  --text-secondary: #9aa7b8;
+  --text-muted: #6e7b8b;
+
+  --accent: #f97316;
+  --accent-soft: rgba(249, 115, 22, 0.14);
+  --accent-border: rgba(249, 115, 22, 0.35);
+
+  --tone-success: #34d399;
+  --tone-warning: #fbbf24;
+  --tone-error: #f87171;
+  --tone-info: #38bdf8;
+  --tone-dir: #60a5fa;
+  --tone-file: #e6edf3;
+  --tone-exec: #4ade80;
+  --tone-string: #a7f3d0;
+  --tone-number: #fdba74;
+  --tone-keyword: #c084fc;
+  --tone-mozkit: #ff4b0c;
+
+  --selection-bg: rgba(249, 115, 22, 0.32);
+  --shadow-window: 0 24px 70px rgba(0, 0, 0, 0.65);
+  color-scheme: dark;
+}
+
+[data-theme="daylight"] {
+  --bg-page: #eee9e1;
+  --bg-window: #faf8f5;
+  --bg-surface: #f2eee7;
+  --bg-elevated: #ffffff;
+  --bg-hover: rgba(15, 23, 42, 0.05);
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.2);
+
+  --text-primary: #18181b;
+  --text-secondary: #4b5563;
+  --text-muted: #71717a;
+
+  --accent: #ea580c;
+  --accent-soft: rgba(234, 88, 12, 0.11);
+  --accent-border: rgba(234, 88, 12, 0.34);
+
+  --tone-success: #059669;
+  --tone-warning: #b45309;
+  --tone-error: #dc2626;
+  --tone-info: #0284c7;
+  --tone-dir: #1d4ed8;
+  --tone-file: #18181b;
+  --tone-exec: #15803d;
+  --tone-string: #047857;
+  --tone-number: #c2410c;
+  --tone-keyword: #7c3aed;
+  --tone-mozkit: #e13d04;
+
+  --selection-bg: rgba(234, 88, 12, 0.22);
+  --shadow-window: 0 20px 55px rgba(24, 24, 27, 0.14);
+  color-scheme: light;
+}
+
+[data-theme="mozkit"] {
+  --bg-page: #060608;
+  --bg-window: #0b0b0e;
+  --bg-surface: #121217;
+  --bg-elevated: #191920;
+  --bg-hover: rgba(255, 75, 12, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 75, 12, 0.32);
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --accent: #ff4b0c;
+  --accent-soft: rgba(255, 75, 12, 0.15);
+  --accent-border: rgba(255, 75, 12, 0.42);
+
+  --tone-success: #4ade80;
+  --tone-warning: #facc15;
+  --tone-error: #fb7185;
+  --tone-info: #67e8f9;
+  --tone-dir: #ff7a45;
+  --tone-file: #f4f4f5;
+  --tone-exec: #4ade80;
+  --tone-string: #fde68a;
+  --tone-number: #fdba74;
+  --tone-keyword: #f472b6;
+  --tone-mozkit: #ff4b0c;
+
+  --selection-bg: rgba(255, 75, 12, 0.34);
+  --shadow-window: 0 24px 70px rgba(0, 0, 0, 0.78);
+  color-scheme: dark;
+}
+
+[data-theme="midnight"] {
+  --bg-page: #060912;
+  --bg-window: #0b1120;
+  --bg-surface: #111a2e;
+  --bg-elevated: #17233c;
+  --bg-hover: rgba(148, 163, 184, 0.08);
+  --border-subtle: rgba(148, 163, 184, 0.15);
+  --border-strong: rgba(148, 163, 184, 0.28);
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-border: rgba(245, 158, 11, 0.36);
+
+  --tone-success: #34d399;
+  --tone-warning: #fbbf24;
+  --tone-error: #fb7185;
+  --tone-info: #38bdf8;
+  --tone-dir: #7dd3fc;
+  --tone-file: #e2e8f0;
+  --tone-exec: #4ade80;
+  --tone-string: #6ee7b7;
+  --tone-number: #fcd34d;
+  --tone-keyword: #a78bfa;
+  --tone-mozkit: #ff5c24;
+
+  --selection-bg: rgba(245, 158, 11, 0.28);
+  --shadow-window: 0 24px 70px rgba(2, 6, 23, 0.75);
+  color-scheme: dark;
+}
+
+[data-theme="forest"] {
+  --bg-page: #070d0a;
+  --bg-window: #0c1410;
+  --bg-surface: #121e18;
+  --bg-elevated: #192921;
+  --bg-hover: rgba(167, 243, 208, 0.06);
+  --border-subtle: rgba(134, 239, 172, 0.14);
+  --border-strong: rgba(134, 239, 172, 0.26);
+
+  --text-primary: #e7f3ec;
+  --text-secondary: #9cb8a8;
+  --text-muted: #698576;
+
+  --accent: #fb923c;
+  --accent-soft: rgba(251, 146, 60, 0.15);
+  --accent-border: rgba(251, 146, 60, 0.36);
+
+  --tone-success: #4ade80;
+  --tone-warning: #facc15;
+  --tone-error: #f87171;
+  --tone-info: #2dd4bf;
+  --tone-dir: #86efac;
+  --tone-file: #e7f3ec;
+  --tone-exec: #4ade80;
+  --tone-string: #bef264;
+  --tone-number: #fdba74;
+  --tone-keyword: #c4b5fd;
+  --tone-mozkit: #ff5c24;
+
+  --selection-bg: rgba(251, 146, 60, 0.3);
+  --shadow-window: 0 24px 70px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+/* ───────────────────────── Secondary design tokens ───────────────────────── */
+
+:root,
+[data-theme="ember"] {
+  --accent-2: #fb7185;
+  --accent-3: #fbbf24;
+  --aurora-1: rgba(249, 115, 22, 0.22);
+  --aurora-2: rgba(244, 63, 94, 0.14);
+  --aurora-3: rgba(56, 189, 248, 0.1);
+  --glass: rgba(13, 16, 21, 0.78);
+  --glass-strong: rgba(19, 24, 32, 0.86);
+  --grid-line: rgba(148, 163, 184, 0.05);
+  --glow: 0 0 24px rgba(249, 115, 22, 0.35);
+}
+
+[data-theme="daylight"] {
+  --accent-2: #db2777;
+  --accent-3: #d97706;
+  --aurora-1: rgba(234, 88, 12, 0.16);
+  --aurora-2: rgba(219, 39, 119, 0.1);
+  --aurora-3: rgba(2, 132, 199, 0.08);
+  --glass: rgba(250, 248, 245, 0.82);
+  --glass-strong: rgba(255, 255, 255, 0.9);
+  --grid-line: rgba(15, 23, 42, 0.05);
+  --glow: 0 0 22px rgba(234, 88, 12, 0.22);
+}
+
+[data-theme="mozkit"] {
+  --accent-2: #ff8a3d;
+  --accent-3: #facc15;
+  --aurora-1: rgba(255, 75, 12, 0.26);
+  --aurora-2: rgba(255, 138, 61, 0.12);
+  --aurora-3: rgba(250, 204, 21, 0.06);
+  --glass: rgba(11, 11, 14, 0.8);
+  --glass-strong: rgba(18, 18, 23, 0.88);
+  --grid-line: rgba(255, 75, 12, 0.05);
+  --glow: 0 0 26px rgba(255, 75, 12, 0.4);
+}
+
+[data-theme="midnight"] {
+  --accent-2: #a78bfa;
+  --accent-3: #38bdf8;
+  --aurora-1: rgba(245, 158, 11, 0.16);
+  --aurora-2: rgba(139, 92, 246, 0.18);
+  --aurora-3: rgba(56, 189, 248, 0.14);
+  --glass: rgba(11, 17, 32, 0.78);
+  --glass-strong: rgba(17, 26, 46, 0.88);
+  --grid-line: rgba(148, 163, 184, 0.05);
+  --glow: 0 0 24px rgba(245, 158, 11, 0.32);
+}
+
+[data-theme="forest"] {
+  --accent-2: #4ade80;
+  --accent-3: #facc15;
+  --aurora-1: rgba(251, 146, 60, 0.16);
+  --aurora-2: rgba(74, 222, 128, 0.14);
+  --aurora-3: rgba(45, 212, 191, 0.1);
+  --glass: rgba(12, 20, 16, 0.78);
+  --glass-strong: rgba(18, 30, 24, 0.88);
+  --grid-line: rgba(134, 239, 172, 0.05);
+  --glow: 0 0 24px rgba(251, 146, 60, 0.32);
+}
+
+/* ───────────────────────── Base ───────────────────────── */
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Inter Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+.font-mono-term {
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+::selection {
+  background: var(--selection-bg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Terminal prompt uses its glowing block cursor as the focus indicator */
+#foxterm-input:focus-visible {
+  outline: none;
+}
+
+.term-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.term-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.term-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.term-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+/* ───────────────────────── Glass window ───────────────────────── */
+
+.ft-glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.ft-glass-strong {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+/* Pointer-follow spotlight on the window surface */
+.ft-spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.ft-spotlight::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, -20%), var(--accent-soft), transparent 45%);
+  opacity: 0.55;
+  z-index: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Gradient hairline on top edge */
+.ft-hairline {
+  position: relative;
+}
+.ft-hairline::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  opacity: 0.7;
+}
+
+/* ───────────────────────── Ambient backdrop ───────────────────────── */
+
+.ft-aurora {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ft-blob {
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  will-change: transform;
+}
+.ft-blob-1 {
+  top: -20vmax;
+  left: -12vmax;
+  background: radial-gradient(circle, var(--aurora-1), transparent 65%);
+  animation: ft-drift-1 26s ease-in-out infinite alternate;
+}
+.ft-blob-2 {
+  bottom: -24vmax;
+  right: -14vmax;
+  background: radial-gradient(circle, var(--aurora-2), transparent 65%);
+  animation: ft-drift-2 32s ease-in-out infinite alternate;
+}
+.ft-blob-3 {
+  top: 30%;
+  left: 40%;
+  width: 40vmax;
+  height: 40vmax;
+  background: radial-gradient(circle, var(--aurora-3), transparent 65%);
+  animation: ft-drift-3 38s ease-in-out infinite alternate;
+}
+
+.ft-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
+  animation: ft-grid-pan 60s linear infinite;
+}
+
+.ft-noise {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@keyframes ft-drift-1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(12vmax, 8vmax, 0) scale(1.15); }
+}
+@keyframes ft-drift-2 {
+  0% { transform: translate3d(0, 0, 0) scale(1.1); }
+  100% { transform: translate3d(-10vmax, -6vmax, 0) scale(0.95); }
+}
+@keyframes ft-drift-3 {
+  0% { transform: translate3d(0, 0, 0) scale(0.9); }
+  100% { transform: translate3d(-14vmax, 10vmax, 0) scale(1.2); }
+}
+@keyframes ft-grid-pan {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 44px 44px, 44px 44px; }
+}
+
+/* ───────────────────────── Rotating gradient border ───────────────────────── */
+
+@property --ft-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.ft-gradient-border {
+  position: relative;
+  isolation: isolate;
+}
+.ft-gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--ft-angle), transparent 0%, var(--accent) 12%, var(--accent-2) 24%, transparent 38%, transparent 62%, var(--accent-3) 76%, transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ft-spin 6s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+.ft-gradient-border.ft-fast::before {
+  animation-duration: 2.2s;
+}
+
+@keyframes ft-spin {
+  to { --ft-angle: 360deg; }
+}
+
+/* ───────────────────────── Text effects ───────────────────────── */
+
+.ft-shimmer-text {
+  background: linear-gradient(100deg, var(--text-primary) 20%, var(--accent) 40%, var(--accent-2) 50%, var(--text-primary) 70%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ft-shimmer 6s ease-in-out infinite;
+}
+
+.ft-gradient-text {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes ft-shimmer {
+  0% { background-position: 100% 0; }
+  50% { background-position: 0% 0; }
+  100% { background-position: 100% 0; }
+}
+
+/* ───────────────────────── Cursor & indicators ───────────────────────── */
+
+@keyframes ft-cursor {
+  0%, 45% { opacity: 1; }
+  55%, 95% { opacity: 0.12; }
+  100% { opacity: 1; }
+}
+
+.cursor-blink {
+  animation: ft-cursor 1.1s ease-in-out infinite;
+}
+
+.ft-cursor-glow {
+  box-shadow: var(--glow);
+  border-radius: 2px;
+}
+
+@keyframes fox-pulse-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.75); }
+  40% { opacity: 1; transform: scale(1.1); }
+}
+
+.thinking-dot {
+  animation: fox-pulse-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes ft-ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+.ft-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: inherit;
+  animation: ft-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Animated progress stripes + sheen */
+.ft-stripes {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.18) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0.18) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 16px 16px;
+  animation: ft-stripes 0.8s linear infinite;
+}
+
+@keyframes ft-stripes {
+  from { background-position: 0 0; }
+  to { background-position: 16px 0; }
+}
+
+.ft-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.ft-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: ft-sheen 1.6s ease-in-out infinite;
+}
+
+@keyframes ft-sheen {
+  to { transform: translateX(100%); }
+}
+
+/* Scanline used by the boot sequence */
+.ft-scanlines {
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+
+/* ───────────────────────── Reduced motion ───────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .cursor-blink,
+  html:not([data-motion="full"]) .thinking-dot,
+  html:not([data-motion="full"]) .ft-blob,
+  html:not([data-motion="full"]) .ft-grid,
+  html:not([data-motion="full"]) .ft-gradient-border::before,
+  html:not([data-motion="full"]) .ft-shimmer-text,
+  html:not([data-motion="full"]) .ft-stripes,
+  html:not([data-motion="full"]) .ft-sheen::after,
+  html:not([data-motion="full"]) .ft-ping::after {
+    animation: none !important;
+  }
+}
+
+html[data-motion="reduced"] .cursor-blink,
+html[data-motion="reduced"] .thinking-dot,
+html[data-motion="reduced"] .ft-blob,
+html[data-motion="reduced"] .ft-grid,
+html[data-motion="reduced"] .ft-gradient-border::before,
+html[data-motion="reduced"] .ft-shimmer-text,
+html[data-motion="reduced"] .ft-stripes,
+html[data-motion="reduced"] .ft-sheen::after,
+html[data-motion="reduced"] .ft-ping::after {
+  animation: none !important;
+}
