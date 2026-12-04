@@ -1,5 +1,6 @@
 # FOXTERM — A smarter little terminal
 
+> **Live Demo:** https://sakith.me/foxterm-shell/  
 > Built for the **SLIIT Mozilla Monthly Themed Coding Challenge (December 2026): Custom Terminal**  
 > Official challenge page: https://itch.io/jam/custom-terminal-monthly-themed-challenge-sliitmozilla
 
@@ -79,6 +80,9 @@ npm test            # Run all unit & UI integration tests (Vitest)
 npm run build       # Typecheck + production bundle into dist/
 npm run preview     # Preview the production build locally
 ```
+
+### Deploy to GitHub Pages
+Push to `main`, then enable **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow in `.github/workflows/deploy.yml` automatically runs tests, builds `dist/`, and publishes to GitHub Pages (live at https://sakith.me/foxterm-shell/).
 
 ---
 
