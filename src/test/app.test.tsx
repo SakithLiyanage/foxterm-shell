@@ -28,7 +28,7 @@ describe('FOXTERM full UI user journey', () => {
     // 2. Run neofetch
     await user.type(input, 'neofetch{Enter}');
     await waitFor(() => {
-      expect(screen.getByText(/FoxOS 1\.0\.0/i)).toBeInTheDocument();
+      expect(screen.getByText(/FoxOS 1\.1\.0/i)).toBeInTheDocument();
     });
 
     // 3. Create dir + file and verify cat
@@ -124,4 +124,36 @@ describe('FOXTERM full UI user journey', () => {
       expect(useTerminalStore.getState().shell.fs.exists('/home/fox/demo-dir')).toBe(false);
     });
   }, 15000);
+  it('searches history with Ctrl+R and runs the match on Enter', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const input = screen.getByLabelText('Terminal command input') as HTMLInputElement;
+
+    await user.type(input, 'echo first-entry{Enter}');
+    await user.type(input, 'echo second-entry{Enter}');
+    await waitFor(() => expect(screen.getAllByText('second-entry').length).toBeGreaterThan(0));
+
+    fireEvent.keyDown(input, { key: 'r', ctrlKey: true });
+    const status = await screen.findByRole('status', { name: /Reverse history search/i });
+    await user.type(input, 'first');
+    await waitFor(() => expect(status.textContent).toContain('echo first-entry'));
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => {
+      expect(screen.queryByRole('status', { name: /Reverse history search/i })).not.toBeInTheDocument();
+      expect(screen.getAllByText('first-entry').length).toBeGreaterThan(1);
+    });
+    expect(input.value).toBe('');
+
+    // Esc cancels and restores the draft; Tab accepts the match for editing
+    await user.type(input, 'draft');
+    fireEvent.keyDown(input, { key: 'r', ctrlKey: true });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    await waitFor(() => expect(input.value).toBe('draft'));
+    await user.clear(input);
+    fireEvent.keyDown(input, { key: 'r', ctrlKey: true });
+    await user.type(input, 'second');
+    fireEvent.keyDown(input, { key: 'Tab' });
+    await waitFor(() => expect(input.value).toBe('echo second-entry'));
+  }, 10000);
 });
