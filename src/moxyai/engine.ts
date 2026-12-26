@@ -84,6 +84,21 @@ const INTENT_RULES: IntentRule[] = [
     suggestions: ['cp README.md README.bak', 'mv README.bak documents/', 'tree'],
   },
   {
+    pattern: /\b(variables?|vars?|env|environment|export)\b.*\b(set|define|create|make|use)\b|\b(set|define|create|make|use)\b.*\b(variables?|vars?)\b/i,
+    reply: () => 'Set a shell variable with `NAME=value` (or `set NAME=value`), read it back with `$NAME`, list everything with `set`, and remove it with `unset NAME`. Your variables are saved in this browser.',
+    suggestions: ['GREETING="hello fox"', 'echo $GREETING', 'set'],
+  },
+  {
+    pattern: /\b(sort|uniq|unique|duplicates?|count lines|pipe|pipes|pipeline)\b/i,
+    reply: () => 'Pipes chain small tools together. Try `sort` to order lines, `uniq -c` to count repeats, and `head` to keep the top few — e.g. `history | sort | uniq -c | sort -rn | head -n 5` shows your favourite commands.',
+    suggestions: ['history | sort | uniq -c | sort -rn | head -n 5', 'ls | sort -r', 'seq 10 | tail -n 3'],
+  },
+  {
+    pattern: /\b(search|find|repeat)\b.*\bhistory\b|\bhistory\b.*\b(search|find)\b|ctrl\+?r\b/i,
+    reply: () => 'Press Ctrl+R and start typing to search your history — press Ctrl+R again for older matches, Enter to run, Tab to edit first. You can also re-run with `!!` or `!n`.',
+    suggestions: ['history 10', '!!', 'shortcuts'],
+  },
+  {
     pattern: /\b(list|show|see|find|search|files|folders)\b/i,
     reply: (ctx) => `You’re currently in \`${ctx.cwd}\` with ${ctx.filesCount} virtual files across the filesystem. Try \`ls -la\`, \`tree\`, or \`find . -name "*.md"\`.`,
     suggestions: ['ls -la', 'tree', 'find . -name "*.md"'],
