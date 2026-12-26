@@ -1,12 +1,11 @@
 import { parseFlags, UsageError } from '../core/flags';
 import { formatDateTime, formatDuration, pad } from '../core/format';
 import { cmd, line, span } from '../core/output';
-import { CATEGORY_LABELS, type CommandCategory, type CommandContext, type CommandSpec } from '../core/registry';
+import { CATEGORY_LABELS, CATEGORY_ORDER, type CommandContext, type CommandSpec } from '../core/registry';
 import { suggest } from '../core/suggest';
 import type { Span } from '../core/types';
 import { APP_CODENAME, APP_NAME, APP_TAGLINE, APP_VERSION, BUILD_DATE } from '../version';
 
-const CATEGORY_ORDER: CommandCategory[] = ['essentials', 'files', 'text', 'system', 'assistant', 'mozkit', 'fun'];
 
 function showCommandHelp(ctx: CommandContext, spec: CommandSpec): void {
   const { out } = ctx;
@@ -62,7 +61,8 @@ export const help: CommandSpec = {
       }
     }
     out.line();
-    out.line(span('Tips: ', 'muted'), span('Tab', 'keyword'), span(' autocompletes · ', 'muted'), span('↑/↓', 'keyword'), span(' history · ', 'muted'), span('Ctrl+C', 'keyword'), span(' cancels · pipes ', 'muted'), span('|', 'keyword'), span(' and redirects ', 'muted'), span('> >>', 'keyword'), span(' work too.', 'muted'));
+    out.line(span('Tips: ', 'muted'), span('Tab', 'keyword'), span(' autocompletes · ', 'muted'), span('↑/↓', 'keyword'), span(' history · ', 'muted'), span('Ctrl+C', 'keyword'), span(' cancels · pipes ', 'muted'), span('|', 'keyword'), span(' and redirects ', 'muted'), span('> >> <', 'keyword'), span(' work too.', 'muted'));
+    out.line(span('      ', 'muted'), span('Ctrl+R', 'keyword'), span(' searches history · set variables with ', 'muted'), span('NAME=value', 'keyword'), span(' and read them as ', 'muted'), span('$NAME', 'keyword'), span('.', 'muted'));
   },
 };
 
@@ -323,7 +323,7 @@ export const theme: CommandSpec = {
 
 export const alias: CommandSpec = {
   name: 'alias',
-  category: 'essentials',
+  category: 'shell',
   summary: 'List or define command aliases',
   usage: "alias [name='command ...']",
   examples: ['alias', "alias gs='git status'", "alias docs='cd ~/documents && ls'"],
@@ -355,7 +355,7 @@ export const alias: CommandSpec = {
 
 export const unalias: CommandSpec = {
   name: 'unalias',
-  category: 'essentials',
+  category: 'shell',
   summary: 'Remove a command alias',
   usage: 'unalias <name>',
   examples: ['unalias ll'],
@@ -372,7 +372,7 @@ export const unalias: CommandSpec = {
 export const env: CommandSpec = {
   name: 'env',
   aliases: ['printenv'],
-  category: 'system',
+  category: 'shell',
   summary: 'Print virtual environment variables',
   usage: 'env',
   completion: 'none',
@@ -420,6 +420,8 @@ export const shortcuts: CommandSpec = {
       ['Tab', 'Autocomplete commands and paths'],
       ['→ / End', 'Accept the inline history suggestion'],
       ['↑ / ↓', 'Browse command history'],
+      ['Ctrl+R', 'Search history (again for older matches)'],
+      ['Ctrl+A / Ctrl+E', 'Jump to start / end of line'],
       ['Ctrl+C', 'Cancel running command / clear the line'],
       ['Ctrl+L', 'Clear the screen'],
       ['Ctrl+U', 'Delete to start of line'],

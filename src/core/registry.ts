@@ -2,12 +2,15 @@ import type { VirtualFS } from '../fs/vfs';
 import type { Line, Span, Tone, UiBridge, WidgetData } from './types';
 import type { Shell } from './shell';
 
-export type CommandCategory = 'essentials' | 'files' | 'text' | 'system' | 'assistant' | 'mozkit' | 'fun';
+export type CommandCategory = 'essentials' | 'files' | 'text' | 'shell' | 'system' | 'assistant' | 'mozkit' | 'fun';
+
+export const CATEGORY_ORDER: CommandCategory[] = ['essentials', 'files', 'text', 'shell', 'system', 'assistant', 'mozkit', 'fun'];
 
 export const CATEGORY_LABELS: Record<CommandCategory, string> = {
   essentials: 'Essentials',
   files: 'Files & directories',
   text: 'Text processing',
+  shell: 'Shell & variables',
   system: 'System & session',
   assistant: 'MoxyAI assistant',
   mozkit: 'MozKit',

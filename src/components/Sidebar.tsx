@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { formatBytes } from '../core/format';
-import { CATEGORY_LABELS, type CommandCategory } from '../core/registry';
+import { CATEGORY_LABELS, CATEGORY_ORDER } from '../core/registry';
 import type { Shell } from '../core/shell';
 import { loadProfiles } from '../mozkit/loader';
 import { MOZKIT_REPO_URL, SLIIT_MOZILLA_URL } from '../mozkit/logo';
@@ -300,7 +300,7 @@ function CommandsPanel({ shell, onRunCommand }: { shell: Shell; onRunCommand: (c
     );
   }, [commands, query]);
 
-  const categories: CommandCategory[] = ['essentials', 'files', 'text', 'system', 'assistant', 'mozkit', 'fun'];
+  const categories = CATEGORY_ORDER;
 
   return (
     <div className="space-y-3">

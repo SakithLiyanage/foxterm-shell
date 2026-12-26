@@ -7,6 +7,7 @@ import { fileCommands } from './files';
 import { moxyai } from './moxyai';
 import { mozkit } from './mozkit';
 import { systemCommands } from './system';
+import { shellUtilCommands } from './shellutils';
 import { textCommands } from './text';
 
 export function createRegistry(): CommandRegistry {
@@ -20,5 +21,6 @@ export function createRegistry(): CommandRegistry {
     moxyai,
     mozkit,
     ...systemCommands,
+    ...shellUtilCommands,
   );
 }

@@ -2,6 +2,7 @@ import { FOX_HEAD, FOX_SITTING } from '../core/art';
 import { formatBytes, formatDuration, pad } from '../core/format';
 import { cmd, span } from '../core/output';
 import type { CommandSpec } from '../core/registry';
+import { UsageError } from '../core/flags';
 import type { Span } from '../core/types';
 import { APP_CODENAME, APP_NAME, APP_TAGLINE, APP_VERSION } from '../version';
 
@@ -103,11 +104,24 @@ export const stats: CommandSpec = {
 export const exportCmd: CommandSpec = {
   name: 'export',
   category: 'system',
-  summary: 'Export the terminal transcript to a text file',
-  usage: 'export',
-  examples: ['export'],
+  summary: 'Export the terminal transcript to a text file (or set NAME=value)',
+  usage: 'export [NAME=value ...]',
+  details: ['With no arguments, downloads the transcript as a .txt file.', 'With NAME=value arguments, sets shell variables (same as set).'],
+  examples: ['export', 'export EDITOR=nano'],
   completion: 'none',
   run(ctx) {
+    if (ctx.args.length > 0) {
+      for (const arg of ctx.args) {
+        const eq = arg.indexOf('=');
+        if (eq <= 0) throw new UsageError(`expected NAME=value — got '${arg}' (run export alone to save the transcript)`);
+        try {
+          ctx.shell.setVar(arg.slice(0, eq), arg.slice(eq + 1));
+        } catch (error) {
+          throw new UsageError(error instanceof Error ? error.message : String(error));
+        }
+      }
+      return;
+    }
     const filename = ctx.ui.exportTranscript();
     if (filename) {
       ctx.out.line(span('✓ ', 'success'), `Exported terminal transcript as ${filename}`);
