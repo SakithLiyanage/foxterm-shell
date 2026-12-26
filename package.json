@@ -1,7 +1,7 @@
 {
   "name": "foxterm",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "FOXTERM — A smarter little terminal. Browser-based custom shell for the SLIIT Mozilla Custom Terminal challenge.",
   "type": "module",
   "license": "MIT",
