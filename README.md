@@ -4,7 +4,7 @@
 > Built for the **SLIIT Mozilla Monthly Themed Coding Challenge (December 2026): Custom Terminal**  
 > Official challenge page: https://itch.io/jam/custom-terminal-monthly-themed-challenge-sliitmozilla
 
-FOXTERM is an original, frontend-only browser terminal emulator featuring a real command parser, a persistent in-memory virtual filesystem, 43 built-in commands (including all 25 required commands), a simulated download command with live progress telemetry, an offline fictional assistant (`moxyai`), an in-terminal file editor (`edit`/`nano`), and an interactive keyboard-native setup script runner inspired by SLIIT Mozilla's [MozKit](https://github.com/Mozilla-Campus-Club-of-SLIIT/mozkit).
+FOXTERM is an original, frontend-only browser terminal emulator featuring a real command parser, a persistent in-memory virtual filesystem, 62 built-in commands (including all 25 required commands), a simulated download command with live progress telemetry, an offline fictional assistant (`moxyai`), an in-terminal file editor (`edit`/`nano`), and an interactive keyboard-native setup script runner inspired by SLIIT Mozilla's [MozKit](https://github.com/Mozilla-Campus-Club-of-SLIIT/mozkit).
 
 > **Simulation Disclaimer**  
 > Everything in FOXTERM — the virtual filesystem, `download` transfers, `moxyai` assistant responses, and `mozkit` setup script runs — is an **honest local simulation** running strictly inside your browser sandbox. FOXTERM never accesses your real disk, never executes operating-system shell commands, never calls external AI APIs, and never installs software on your computer.
@@ -13,7 +13,8 @@ FOXTERM is an original, frontend-only browser terminal emulator featuring a real
 
 ## Features
 
-- **Real Command Parser & Shell Engine (`foxsh`)**: Supports single/double quoted arguments, backslash escapes, `$VAR` and `~` expansion, glob wildcards (`*`, `?`), pipes (`|`), output redirection (`>`, `>>`), logical chaining (`&&`, `||`, `;`), history expansion (`!!`, `!n`), command aliases, fuzzy "did you mean" suggestions, Tab autocomplete, inline ghost suggestions, and `Ctrl+C` cancellation.
+- **Real Command Parser & Shell Engine (`foxsh`)**: Supports single/double quoted arguments, backslash escapes, `$VAR` and `~` expansion, glob wildcards (`*`, `?`), pipes (`|`), output and input redirection (`>`, `>>`, `<`), logical chaining (`&&`, `||`, `;`), shell variables (`NAME=value`, `$NAME`, `set`/`unset`/`export`) saved across reloads, history expansion (`!!`, `!n`), `Ctrl+R` reverse history search, command aliases, fuzzy "did you mean" suggestions, Tab autocomplete, inline ghost suggestions, and `Ctrl+C` cancellation.
+- **Unix Text Toolkit**: `sort`, `uniq`, `cut`, `tr`, `rev`, `nl`, `tee`, `seq`, `base64`, `grep`, `head`, `tail` and `wc` all read files, piped text or `< file`, so classic pipelines work, e.g. `history | cut -c 6- | sort | uniq -c | sort -rn | head -n 5`.
 - **Persistent Virtual Filesystem**: In-memory POSIX-like tree starting with `/home/fox`, `/home/fox/documents`, `/home/fox/projects`, `/home/fox/downloads`, `/etc`, and `/etc/mozkit/scripts`. Persists automatically to `localStorage` across page reloads and includes a confirmation-guarded reset.
 - **Simulated Download Command (`download`)**: Live progress bar, percentage, simulated transfer speed, ETA, `Ctrl+C` cancellation, and a lightweight virtual receipt file saved in `~/downloads/`.
 - **MoxyAI (`moxyai`)**: Friendly, witty offline assistant with thinking indicator, typing reveal, plain-English command explanations (`moxyai explain <cmd>`), contextual suggestions, jokes, and transparent offline disclosure.
@@ -120,15 +121,34 @@ Push to `main`, then enable **Settings → Pages → Build and deployment → So
 ### Assistant, MozKit & Extra Commands
 - **Assistant**: `moxyai` (`help`, `hello`, `about`, `joke`, `explain <cmd>`, `suggest`, or any natural question)
 - **MozKit**: `mozkit` (`mozkit`, `mozkit list`, `mozkit show <id>`, `mozkit run <id>`, `mozkit about`)
-- **Text, Editing & Search**: `edit` (`nano`, `vi`, `vim`, `write`), `grep`, `head`, `tail`, `wc`, `find`, `stat`
-- **Shell & Session**: `alias`, `unalias`, `env`, `fontsize`, `sidebar`, `shortcuts`, `stats`, `export`, `reset`, `demo`, `banner`
+- **Text, Editing & Search**: `edit` (`nano`, `vi`, `vim`, `write`), `grep`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `tr`, `rev`, `nl`, `tee`, `seq`, `base64`, `find`, `stat`
+- **Shell & Variables**: `alias`, `unalias`, `set`, `unset`, `env`, `which`, `true`, `false`, `sleep`, plus `NAME=value` assignment and `export NAME=value`
+- **Session**: `fontsize`, `sidebar`, `shortcuts`, `stats`, `export` (transcript), `reset`, `demo`, `banner`
 - **Fun & Easter Eggs**: `fox`, `fortune`, `coffee`/`tea`, `sudo`
+
+---
+
+## Keyboard Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| `Tab` | Autocomplete commands and paths |
+| `↑` / `↓` | Browse history |
+| `→` / `End` | Accept the inline ghost suggestion |
+| `Ctrl+R` | Reverse history search (again for older matches; `Enter` runs, `Tab` edits, `Esc` cancels) |
+| `Ctrl+A` / `Ctrl+E` | Jump to start / end of line |
+| `Ctrl+C` | Cancel the running command or clear the line |
+| `Ctrl+L` / `Ctrl+U` | Clear the screen / clear the line |
+| `Ctrl+K` | Command palette |
+| `Ctrl+B` | Toggle the sidebar |
+| `Alt+=` / `Alt+-` | Font size up / down |
+| `F1` | Shortcuts reference |
 
 ---
 
 ## Virtual Filesystem
 
-The virtual filesystem is an in-memory tree persisted under `foxterm:v1:fs` in `localStorage`. Starter paths include:
+The virtual filesystem is an in-memory tree persisted under `foxterm:v1:fs` in `localStorage` (history, aliases, shell variables and preferences have their own `foxterm:v1:*` keys). Starter paths include:
 - `/home/fox/README.md`, `/home/fox/.foxrc`
 - `/home/fox/documents/` (`notes.txt`, `todo.md`, `fox-facts.txt`)
 - `/home/fox/projects/` (`hello-world/`, `foxterm/`)
@@ -167,6 +187,7 @@ The MozKit ASCII wordmark in `src/mozkit/logo.ts` is kept in its own MPL-2.0-lic
 - **Limitations**:
   - Virtual filesystem storage is capped at 2 MB (and subject to browser `localStorage` quotas).
   - No real process execution, networking, or OS package installation (by design for safety).
+  - One-off variable prefixes (`NAME=value command`), command substitution (`$(...)`) and `2>` stderr redirection are not supported; assign first with `NAME=value; command`.
   - Subset TOML parser supports the MozKit script schema (tables, arrays of tables, strings, numbers, booleans, arrays) rather than every TOML v1.0 date/inline-table edge case.
 - **Future Improvements**:
   - IndexedDB storage adapter for larger virtual projects.
