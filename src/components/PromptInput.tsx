@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { CornerDownLeft, Square } from 'lucide-react';
+import { CornerDownLeft, Search, Square } from 'lucide-react';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Shell } from '../core/shell';
 import { prettyPath } from '../fs/path';
@@ -45,6 +45,8 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
   const [savedDraft, setSavedDraft] = useState('');
   const [candidates, setCandidates] = useState<string[]>([]);
   const [focused, setFocused] = useState(true);
+  /** Ctrl+R reverse-i-search state: query typed so far and which match is shown. */
+  const [search, setSearch] = useState<{ query: string; offset: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useImperativeHandle(ref, () => ({
@@ -61,10 +63,34 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
     }
   }, [draftInput, onConsumeDraft]);
 
+  const searchMatches = useMemo(() => {
+    if (!search) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (let i = history.length - 1; i >= 0; i--) {
+      const entry = history[i] as string;
+      if (seen.has(entry)) continue;
+      seen.add(entry);
+      if (search.query === '' || entry.toLowerCase().includes(search.query.toLowerCase())) out.push(entry);
+    }
+    return out;
+  }, [search, history]);
+  const searchMatch = search ? (searchMatches[Math.min(search.offset, searchMatches.length - 1)] ?? null) : null;
+
+  const exitSearch = (accept: boolean) => {
+    if (accept && searchMatch !== null) setValue(searchMatch);
+    setSearch(null);
+    setHistIndex(null);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el) el.setSelectionRange(el.value.length, el.value.length);
+    });
+  };
+
   // Inline ghost suggestion: most recent history item (or command name) starting with current input
   const ghost = useMemo(() => {
     const trimmed = value;
-    if (!trimmed || running || disabled) return '';
+    if (!trimmed || running || disabled || search) return '';
     for (let i = history.length - 1; i >= 0; i--) {
       const entry = history[i];
       if (entry && entry.startsWith(trimmed) && entry.length > trimmed.length) {
@@ -76,11 +102,12 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
       if (match) return match.slice(trimmed.length);
     }
     return '';
-  }, [value, history, running, disabled, shell]);
+  }, [value, history, running, disabled, shell, search]);
 
-  const submit = () => {
+  const submit = (override?: string) => {
     if (running || disabled) return;
-    const toRun = value;
+    const toRun = override ?? value;
+    setSearch(null);
     setValue('');
     setHistIndex(null);
     setSavedDraft('');
@@ -125,9 +152,59 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
     }
   };
 
+  const moveCursor = (pos: number) => {
+    const el = inputRef.current;
+    if (el) el.setSelectionRange(pos, pos);
+  };
+
+  const handleSearchKey = (event: KeyboardEvent<HTMLInputElement>): boolean => {
+    if (!search) return false;
+    const k = event.key.toLowerCase();
+    if (event.ctrlKey && k === 'r') {
+      event.preventDefault();
+      setSearch({ ...search, offset: Math.min(search.offset + 1, Math.max(0, searchMatches.length - 1)) });
+      return true;
+    }
+    if (event.key === 'Escape' || (event.ctrlKey && (k === 'g' || k === 'c'))) {
+      event.preventDefault();
+      exitSearch(false);
+      return true;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (searchMatch !== null) submit(searchMatch);
+      else exitSearch(false);
+      return true;
+    }
+    if (['Tab', 'ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'End', 'Home'].includes(event.key) || (event.ctrlKey && (k === 'a' || k === 'e'))) {
+      event.preventDefault();
+      exitSearch(true);
+      return true;
+    }
+    return false;
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (handleSearchKey(event)) return;
     if (event.ctrlKey && !event.altKey && !event.metaKey) {
       const k = event.key.toLowerCase();
+      if (k === 'r') {
+        event.preventDefault();
+        if (running || disabled) return;
+        setCandidates([]);
+        setSearch({ query: '', offset: 0 });
+        return;
+      }
+      if (k === 'a') {
+        event.preventDefault();
+        moveCursor(0);
+        return;
+      }
+      if (k === 'e') {
+        event.preventDefault();
+        moveCursor(value.length);
+        return;
+      }
       if (k === 'c') {
         event.preventDefault();
         if (running) {
@@ -238,6 +315,42 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {search && (
+          <motion.div
+            role="status"
+            aria-live="polite"
+            aria-label="Reverse history search"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.14 }}
+            className="ft-glass font-mono-term flex min-w-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
+            style={{ borderColor: 'var(--accent-border)' }}
+          >
+            <Search className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+            <span className="shrink-0" style={{ color: 'var(--text-muted)' }}>
+              reverse-i-search
+            </span>
+            <span className="min-w-0 flex-1 truncate" style={{ color: searchMatch ? 'var(--text-primary)' : 'var(--tone-error)' }}>
+              {searchMatch === null ? (
+                search.query ? 'no match' : 'type to search history'
+              ) : (
+                <HighlightedMatch text={searchMatch} query={search.query} />
+              )}
+            </span>
+            {searchMatches.length > 1 && (
+              <span className="shrink-0 tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {Math.min(search.offset, searchMatches.length - 1) + 1}/{searchMatches.length}
+              </span>
+            )}
+            <span className="hidden shrink-0 sm:inline" style={{ color: 'var(--text-muted)' }}>
+              ⏎ run · Tab edit · Ctrl+R older · Esc cancel
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div
         className="font-mono-term flex items-center gap-1.5 rounded-xl border px-3 py-2 transition-all duration-200"
         style={{
@@ -263,9 +376,9 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre"
           >
-            <span className="invisible">{value}</span>
+            <span className="invisible">{search ? search.query : value}</span>
             {ghost && <span style={{ color: 'var(--text-muted)', opacity: 0.65 }}>{ghost}</span>}
-            {!running && !disabled && focused && value.length === 0 && (
+            {!running && !disabled && focused && value.length === 0 && !search && (
               <span
                 className="cursor-blink ft-cursor-glow inline-block h-[1.1em] w-[0.55em]"
                 style={{ background: 'var(--accent)' }}
@@ -278,17 +391,24 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
             id="foxterm-input"
             type="text"
             autoFocus
-            value={value}
+            value={search ? search.query : value}
             disabled={disabled}
             onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            onBlur={() => {
+              setFocused(false);
+              if (search) exitSearch(true);
+            }}
             onChange={(e) => {
+              if (search) {
+                setSearch({ query: e.target.value, offset: 0 });
+                return;
+              }
               setValue(e.target.value);
               setHistIndex(null);
               setCandidates([]);
             }}
             onKeyDown={handleKeyDown}
-            placeholder={running ? 'Running command… press Ctrl+C to cancel' : ''}
+            placeholder={running ? 'Running command… press Ctrl+C to cancel' : search ? 'search history…' : ''}
             aria-label="Terminal command input"
             autoComplete="off"
             autoCorrect="off"
@@ -297,7 +417,7 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
             className="w-full bg-transparent outline-none"
             style={{
               color: 'var(--text-primary)',
-              caretColor: value.length > 0 ? 'var(--accent)' : 'transparent',
+              caretColor: value.length > 0 || search ? 'var(--accent)' : 'transparent',
             }}
           />
         </div>
@@ -320,7 +440,7 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
         ) : (
           <button
             type="button"
-            onClick={submit}
+            onClick={() => submit()}
             title="Run command (Enter)"
             aria-label="Run command"
             className="inline-flex shrink-0 cursor-pointer items-center rounded-md border p-1 sm:hidden"
@@ -339,6 +459,13 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
       <div className="flex items-center gap-1.5 sm:hidden" role="group" aria-label="Touch terminal keys">
         {[
           { label: 'Tab', action: triggerTabComplete },
+          {
+            label: 'Search',
+            action: () => {
+              setSearch({ query: '', offset: 0 });
+              inputRef.current?.focus();
+            },
+          },
           { label: '↑', action: () => browseHistory('up') },
           { label: '↓', action: () => browseHistory('down') },
           { label: 'Ctrl+C', action: () => (running ? onCancel() : setValue('')) },
@@ -362,3 +489,17 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(funct
     </div>
   );
 });
+
+function HighlightedMatch({ text, query }: { text: string; query: string }) {
+  const idx = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  if (idx === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="rounded-sm px-0.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+        {text.slice(idx, idx + query.length)}
+      </mark>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}

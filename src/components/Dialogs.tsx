@@ -98,6 +98,8 @@ const SHORTCUTS: ReadonlyArray<[string, string]> = [
   ['Tab', 'Autocomplete commands & paths'],
   ['→ / End', 'Accept inline suggestion'],
   ['↑ / ↓', 'Browse command history'],
+  ['Ctrl + R', 'Search command history (press again for older)'],
+  ['Ctrl + A / E', 'Jump to start / end of line'],
   ['Ctrl + C', 'Cancel running command or clear line'],
   ['Ctrl + L', 'Clear terminal output'],
   ['Ctrl + U', 'Clear current input line'],
@@ -136,7 +138,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="ft-glass-strong w-full max-w-md rounded-2xl border p-5 shadow-2xl"
+            className="ft-glass-strong max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border p-5 shadow-2xl"
             style={{ borderColor: 'var(--border-strong)' }}
             onClick={(e) => e.stopPropagation()}
           >
