@@ -11,12 +11,14 @@ import {
   loadHistory,
   loadPrefs,
   loadStats,
+  loadVars,
   saveAliases,
   saveCwd,
   saveFs,
   saveHistory,
   savePrefs,
   saveStats,
+  saveVars,
   type MotionPref,
   type UserPrefs,
 } from './persistence';
@@ -192,6 +194,7 @@ export function createTerminalStore() {
       history: loadHistory(),
       cwd: loadCwd(),
       aliases: loadAliases(),
+      vars: loadVars(),
       stats: loadStats(),
       onChange(change) {
         if (change.fs) {
@@ -207,6 +210,7 @@ export function createTerminalStore() {
           set({ cwd: shell.cwd });
         }
         if (change.aliases) saveAliases(shell.aliases);
+        if (change.vars) saveVars(shell.vars);
         if (change.stats) {
           saveStats(shell.stats);
           set((s) => ({ statsVersion: s.statsVersion + 1 }));

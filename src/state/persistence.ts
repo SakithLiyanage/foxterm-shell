@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   history: 'foxterm:v1:history',
   cwd: 'foxterm:v1:cwd',
   aliases: 'foxterm:v1:aliases',
+  vars: 'foxterm:v1:vars',
   stats: 'foxterm:v1:stats',
   prefs: 'foxterm:v1:prefs',
 } as const;
@@ -116,6 +117,21 @@ export function loadAliases(storage?: Storage): Record<string, string> | undefin
 
 export function saveAliases(aliases: Record<string, string>, storage?: Storage): boolean {
   return writeJson(STORAGE_KEYS.aliases, aliases, storage);
+}
+
+export function loadVars(storage?: Storage): Record<string, string> {
+  const saved = readJson<unknown>(STORAGE_KEYS.vars, storage);
+  const out: Record<string, string> = {};
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    for (const [k, v] of Object.entries(saved as Record<string, unknown>)) {
+      if (typeof v === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) out[k] = v;
+    }
+  }
+  return out;
+}
+
+export function saveVars(vars: Record<string, string>, storage?: Storage): boolean {
+  return writeJson(STORAGE_KEYS.vars, vars, storage);
 }
 
 export function loadStats(storage?: Storage): ShellStats | undefined {

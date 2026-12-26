@@ -4,7 +4,7 @@
  * Grammar (a small, safe subset of POSIX sh):
  *   list      := pipeline ( (';' | '&&' | '||') pipeline )*
  *   pipeline  := command ( '|' command )*
- *   command   := word+ ( ('>' | '>>') word )*
+ *   command   := word+ ( ('>' | '>>' | '<') word )*
  *
  * Supports single quotes (literal), double quotes (with \" \\ \$ escapes and
  * $VAR expansion), backslash escapes, `~` expansion and glob markers.
@@ -18,7 +18,7 @@ export class ParseError extends Error {
   }
 }
 
-export type Operator = '|' | '>' | '>>' | '&&' | '||' | ';';
+export type Operator = '|' | '>' | '>>' | '<' | '&&' | '||' | ';';
 
 export interface WordToken {
   type: 'word';
@@ -102,11 +102,11 @@ export function tokenize(input: string, options: TokenizeOptions = {}): Token[] 
     }
 
     // Operators
-    if (ch === '|' || ch === '&' || ch === ';' || ch === '>') {
+    if (ch === '|' || ch === '&' || ch === ';' || ch === '>' || ch === '<') {
       const two = input.slice(i, i + 2);
       let op: Operator | null = null;
       if (two === '&&' || two === '||' || two === '>>') op = two;
-      else if (ch === '|' || ch === ';' || ch === '>') op = ch;
+      else if (ch === '|' || ch === ';' || ch === '>' || ch === '<') op = ch;
       if (op === null) throw new ParseError(`unexpected character '${ch}' (background jobs are not supported)`);
       pushWord();
       tokens.push({ type: 'op', value: op });
@@ -191,7 +191,7 @@ export function tokenize(input: string, options: TokenizeOptions = {}): Token[] 
 
     if (ch === '~' && !inWord) {
       const n = input[i + 1];
-      if (n === undefined || n === '/' || n === ' ' || n === '\t' || n === ';' || n === '|' || n === '>' || n === '&') {
+      if (n === undefined || n === '/' || n === ' ' || n === '\t' || n === ';' || n === '|' || n === '>' || n === '<' || n === '&') {
         value += home;
         inWord = true;
         i++;
@@ -217,6 +217,8 @@ export interface Redirect {
 export interface SimpleCommand {
   argv: WordToken[];
   redirects: Redirect[];
+  /** File to read stdin from (`< file`). The last one wins, like sh. */
+  input?: string;
 }
 
 export interface Pipeline {
@@ -241,7 +243,7 @@ export function parse(input: string, options: TokenizeOptions = {}): CommandList
 
   const finishCommand = (context: string) => {
     if (current.argv.length === 0) {
-      if (current.redirects.length > 0) throw new ParseError('redirection without a command');
+      if (current.redirects.length > 0 || current.input !== undefined) throw new ParseError('redirection without a command');
       throw new ParseError(`syntax error near unexpected token '${context}'`);
     }
     pipeline.commands.push(current);
@@ -263,6 +265,13 @@ export function parse(input: string, options: TokenizeOptions = {}): CommandList
         i++;
         break;
       }
+      case '<': {
+        const target = tokens[i + 1];
+        if (!target || target.type !== 'word') throw new ParseError("expected a file name after '<'");
+        current.input = target.value;
+        i++;
+        break;
+      }
       case '|':
         finishCommand('|');
         break;
@@ -277,7 +286,7 @@ export function parse(input: string, options: TokenizeOptions = {}): CommandList
     }
   }
 
-  if (current.argv.length > 0 || current.redirects.length > 0) {
+  if (current.argv.length > 0 || current.redirects.length > 0 || current.input !== undefined) {
     finishCommand('newline');
   } else if (pipeline.commands.length > 0) {
     // Trailing pipe, e.g. "ls |"
@@ -298,4 +307,62 @@ export function quoteArg(arg: string): string {
   if (arg === '') return "''";
   if (/^[A-Za-z0-9_@%+=:,./-]+$/.test(arg)) return arg;
   return `'${arg.replace(/'/g, `'\\''`)}'`;
+}
+
+export interface ListSegment {
+  /** Raw, unexpanded source text of one pipeline. */
+  text: string;
+  connector: ListConnector | null;
+}
+
+/**
+ * Split a command line at top-level `;`, `&&` and `||` without expanding
+ * anything, so each pipeline can be expanded right before it runs. That is
+ * what makes `NAME=fox; echo $NAME` see the new value, as in sh.
+ * Quotes, escapes and comments are respected; validation is left to `parse`.
+ */
+export function splitList(input: string): ListSegment[] {
+  const segments: ListSegment[] = [];
+  let connector: ListConnector | null = null;
+  let start = 0;
+  let i = 0;
+  let atWordStart = true;
+  const push = (end: number) => {
+    segments.push({ text: input.slice(start, end), connector });
+  };
+  while (i < input.length) {
+    const ch = input[i] as string;
+    if (ch === '\\') {
+      i += 2;
+      atWordStart = false;
+      continue;
+    }
+    if (ch === "'") {
+      const end = input.indexOf("'", i + 1);
+      i = end === -1 ? input.length : end + 1;
+      atWordStart = false;
+      continue;
+    }
+    if (ch === '"') {
+      i++;
+      while (i < input.length && input[i] !== '"') i += input[i] === '\\' ? 2 : 1;
+      i++;
+      atWordStart = false;
+      continue;
+    }
+    if (ch === '#' && atWordStart) break;
+    const two = input.slice(i, i + 2);
+    if (two === '&&' || two === '||' || ch === ';') {
+      push(i);
+      connector = ch === ';' ? ';' : (two as ListConnector);
+      i += ch === ';' ? 1 : 2;
+      start = i;
+      atWordStart = true;
+      continue;
+    }
+    atWordStart = /\s|[|<>]/.test(ch);
+    i++;
+  }
+  push(Math.min(i, input.length));
+  return segments.filter((s, idx) => s.text.trim() !== '' || idx === 0);
 }

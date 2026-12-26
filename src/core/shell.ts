@@ -8,7 +8,7 @@ import { prettyPath, resolvePath } from '../fs/path';
 import { FsError, type VirtualFS } from '../fs/vfs';
 import { UsageError } from './flags';
 import { line, linesToPlain, span, textToLines } from './output';
-import { parse, ParseError, tokenize, type CommandListItem, type SimpleCommand, type WordToken } from './parser';
+import { parse, ParseError, splitList, tokenize, type SimpleCommand, type WordToken } from './parser';
 import type { CommandContext, CommandRegistry, OutputSink, WidgetHandle } from './registry';
 import { suggest } from './suggest';
 import type { Line, ShellHost, Span, Tone, WidgetData } from './types';
@@ -50,6 +50,7 @@ export interface ShellChange {
   history?: boolean;
   cwd?: boolean;
   aliases?: boolean;
+  vars?: boolean;
   stats?: boolean;
 }
 
@@ -60,6 +61,8 @@ export interface ShellOptions {
   history?: string[];
   cwd?: string;
   aliases?: Record<string, string>;
+  /** User-defined shell variables (`NAME=value`). */
+  vars?: Record<string, string>;
   stats?: ShellStats;
   sleep?: SleepFn;
   random?: () => number;
@@ -74,6 +77,12 @@ export const DEFAULT_ALIASES: Record<string, string> = {
 };
 
 export const MAX_HISTORY = 500;
+
+/** Variables the shell owns; users can read but not assign them. */
+export const READONLY_VARS = new Set(['HOME', 'USER', 'LOGNAME', 'HOSTNAME', 'PWD', 'OLDPWD', 'SHELL', '?']);
+
+export const VAR_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
 
 export interface CompletionResult {
   input: string;
@@ -94,6 +103,7 @@ export class Shell {
   oldCwd: string;
   history: string[];
   aliases: Record<string, string>;
+  vars: Record<string, string>;
   stats: ShellStats;
   lastExitCode = 0;
   private currentStart = 0;
@@ -110,6 +120,7 @@ export class Shell {
     this.registry = options.registry;
     this.history = [...(options.history ?? [])];
     this.aliases = { ...(options.aliases ?? DEFAULT_ALIASES) };
+    this.vars = { ...(options.vars ?? {}) };
     this.stats = options.stats ? structuredStats(options.stats) : { commandsRun: 0, errors: 0, perCommand: {} };
     this.sleepFn = options.sleep ?? defaultSleep;
     this.randomFn = options.random ?? Math.random;
@@ -125,6 +136,7 @@ export class Shell {
 
   get env(): Record<string, string> {
     return {
+      ...this.vars,
       HOME: this.home,
       USER: this.user,
       LOGNAME: this.user,
@@ -174,6 +186,15 @@ export class Shell {
     if (value === null) delete this.aliases[name];
     else this.aliases[name] = value;
     this.onChange({ aliases: true });
+  }
+
+  /** Set (or with `null`, unset) a user variable. Throws on bad names. */
+  setVar(name: string, value: string | null): void {
+    if (!VAR_NAME.test(name)) throw new Error(`'${name}': not a valid identifier`);
+    if (READONLY_VARS.has(name)) throw new Error(`${name}: readonly variable`);
+    if (value === null) delete this.vars[name];
+    else this.vars[name] = value;
+    this.onChange({ vars: true });
   }
 
   // ── interactive widgets ───────────────────────────────────────────────
@@ -237,14 +258,15 @@ export class Shell {
       return 0;
     }
 
-    let items: CommandListItem[];
+    let input: string;
     let recorded = false;
     try {
-      const input = this.expandHistory(trimmed);
+      input = this.expandHistory(trimmed);
       if (input !== trimmed) this.host.append({ kind: 'text', lines: [line(span(input, 'muted'))] });
       this.recordHistory(input);
       recorded = true;
-      items = parse(input, { env: this.env, home: this.home });
+      // Validate the whole line up front so syntax errors run nothing.
+      parse(input, { env: this.env, home: this.home });
     } catch (error) {
       if (!(error instanceof ParseError)) throw error;
       if (!recorded) this.recordHistory(trimmed);
@@ -255,14 +277,28 @@ export class Shell {
 
     let code = 0;
     let firstCommand: string | null = null;
-    for (const item of items) {
-      if (item.connector === '&&' && code !== 0) continue;
-      if (item.connector === '||' && code === 0) continue;
+    for (const segment of splitList(input)) {
+      if (segment.connector === '&&' && code !== 0) continue;
+      if (segment.connector === '||' && code === 0) continue;
       if (signal.aborted) {
         code = 130;
         break;
       }
-      firstCommand ??= item.pipeline.commands[0]?.argv[0]?.value ?? null;
+      // Expand each pipeline just before it runs so earlier assignments,
+      // `cd`s and exit codes are visible to it.
+      let item;
+      try {
+        item = parse(segment.text, { env: this.env, home: this.home })[0];
+      } catch (error) {
+        if (!(error instanceof ParseError)) throw error;
+        this.printError(`foxsh: ${error.message}`);
+        code = 2;
+        this.lastExitCode = code;
+        continue;
+      }
+      if (!item) continue;
+      const head = item.pipeline.commands[0]?.argv[0]?.value;
+      if (head !== undefined && !ASSIGNMENT.test(head)) firstCommand ??= head;
       code = await this.runPipeline(item.pipeline.commands, signal);
       this.lastExitCode = code;
     }
@@ -294,6 +330,14 @@ export class Shell {
       const isLast = i === commands.length - 1;
       const redirect = command.redirects[command.redirects.length - 1];
       const capture = !isLast || redirect !== undefined;
+      if (command.input !== undefined) {
+        try {
+          stdin = this.fs.readFile(this.resolve(command.input));
+        } catch (error) {
+          this.printError(`foxsh: ${command.input}: ${error instanceof Error ? error.message : String(error)}`);
+          return 1;
+        }
+      }
       const result = await this.runSimple(command, stdin, capture, signal);
       code = result.code;
       if (signal.aborted) return 130;
@@ -354,6 +398,9 @@ export class Shell {
     capture: boolean,
     signal: AbortSignal,
   ): Promise<{ code: number; output: string | null }> {
+    const assignments = this.takeAssignments(command.argv);
+    if (assignments === 'error') return { code: 1, output: capture ? '' : null };
+    if (assignments === 'done') return { code: 0, output: capture ? '' : null };
     const argv = this.expandAliases(command.argv.flatMap((w) => this.expandGlob(w)));
     const name = argv[0];
     if (name === undefined) return { code: 0, output: '' };
@@ -375,6 +422,37 @@ export class Shell {
     }
     if (signal.aborted && code === 0) code = 130;
     return { code, output: capture ? sink.captured() : null };
+  }
+
+  /**
+   * Handle `NAME=value [NAME2=value2 ...]`. Returns 'done' when the command
+   * was only assignments, 'error' when one failed, or null when it is an
+   * ordinary command.
+   */
+  private takeAssignments(argv: WordToken[]): 'done' | 'error' | null {
+    const first = argv[0];
+    if (!first || !ASSIGNMENT.test(first.value)) return null;
+    const pairs: Array<[string, string]> = [];
+    for (const word of argv) {
+      const match = ASSIGNMENT.exec(word.value);
+      if (!match) {
+        this.printError(
+          `foxsh: one-off variable prefixes are not supported — run '${pairs.map(([k, v]) => `${k}=${v}`).join(' ')}; ${argv
+            .slice(pairs.length)
+            .map((w) => w.value)
+            .join(' ')}' instead`,
+        );
+        return 'error';
+      }
+      pairs.push([match[1] as string, match[2] as string]);
+    }
+    try {
+      for (const [k, v] of pairs) this.setVar(k, v);
+    } catch (error) {
+      this.printError(`foxsh: ${error instanceof Error ? error.message : String(error)}`);
+      return 'error';
+    }
+    return 'done';
   }
 
   private handleCommandError(name: string, error: unknown, sink: Sink): number {
